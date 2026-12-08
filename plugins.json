@@ -1,0 +1,47 @@
+[
+    {
+        "iconUrl": "https://www.anitube.vip/image.jpg",
+        "jarFileSize": 189985,
+        "fileHash": "sha256-3903114bac588b950f915676a8c24124f1de3d946e88561445987e2587a15c46",
+        "apiVersion": 1,
+        "repositoryUrl": "https://github.com/disposableacc0/clst-anivip",
+        "fileSize": 44833,
+        "status": 1,
+        "language": "pt-br",
+        "authors": [
+            "anitube-vip"
+        ],
+        "tvTypes": [
+            "Anime"
+        ],
+        "version": 2,
+        "internalName": "AnitubeVip",
+        "jarUrl": "https://raw.githubusercontent.com/disposableacc0/clst-anivip/builds/AnitubeVip.jar",
+        "description": "Animes, dublados, doramas, donghuas e tokusatsus do anitube.vip",
+        "url": "https://raw.githubusercontent.com/disposableacc0/clst-anivip/builds/AnitubeVip.cs3",
+        "name": "AnitubeVip",
+        "jarHash": "sha256-e15c177f7ca920a3722835595c6b946edd5ab9e4f1835bba83d8dab745651a49"
+    },
+    {
+        "iconUrl": "https://www.gstatic.com/youtube/img/branding/favicon/favicon_192x192.png",
+        "fileHash": "sha256-031de6ed661a095261d62c625ac76fe1fc7459f8fc0dd0a86e20ed43d060b466",
+        "apiVersion": 1,
+        "repositoryUrl": "https://github.com/disposableacc0/clst-anivip",
+        "fileSize": 46084,
+        "status": 1,
+        "language": "pt-br",
+        "authors": [
+            "anitube-vip"
+        ],
+        "tvTypes": [
+            "Others",
+            "TvSeries",
+            "Live"
+        ],
+        "version": 6,
+        "internalName": "YoutubeProvider",
+        "description": "YouTube: busca, canais acompanhados, v\u00eddeos e lives",
+        "url": "https://raw.githubusercontent.com/disposableacc0/clst-anivip/builds/YoutubeProvider.cs3",
+        "name": "YoutubeProvider"
+    }
+]
