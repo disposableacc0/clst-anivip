@@ -1,0 +1,25 @@
+[
+    {
+        "iconUrl": "https://www.anitube.vip/image.jpg",
+        "jarFileSize": 189982,
+        "fileHash": "sha256-5dc21ef678f4b06900e11c516a729c6e09e3accb516422acd10b30d408d199ac",
+        "apiVersion": 1,
+        "repositoryUrl": "https://github.com/disposableacc0/clst-anivip",
+        "fileSize": 44839,
+        "status": 1,
+        "language": "pt",
+        "authors": [
+            "anitube-vip"
+        ],
+        "tvTypes": [
+            "Anime"
+        ],
+        "version": 1,
+        "internalName": "AnitubeVip",
+        "jarUrl": "https://raw.githubusercontent.com/disposableacc0/clst-anivip/builds/AnitubeVip.jar",
+        "description": "Animes, dublados, doramas, donghuas e tokusatsus do anitube.vip",
+        "url": "https://raw.githubusercontent.com/disposableacc0/clst-anivip/builds/AnitubeVip.cs3",
+        "name": "AnitubeVip",
+        "jarHash": "sha256-c47e971d929da30968766289ba29706edfda36177286c075bbbd529b4c7261d3"
+    }
+]
