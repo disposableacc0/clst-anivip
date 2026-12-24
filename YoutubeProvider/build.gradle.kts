@@ -1,4 +1,4 @@
-version = 5
+version = 6
 
 cloudstream {
     description = "YouTube: busca, canais acompanhados, vídeos e lives"

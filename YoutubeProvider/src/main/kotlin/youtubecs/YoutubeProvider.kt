@@ -197,12 +197,15 @@ class YoutubeProvider : MainAPI() {
         return newHomePageResponse("Vídeos dos canais", items, false)
     }
 
-    private fun followedLives(page: Int): HomePageResponse {
+    private suspend fun followedLives(page: Int): HomePageResponse {
         if (page > 1) return newHomePageResponse("Ao vivo nos canais", emptyList(), false)
-        val lives = YoutubeStore.channels().flatMap { channel ->
-            runCatching { tabItems(channel.url, "streams", 1) }.getOrDefault(emptyList())
-        }.filter { it.live }
-        return newHomePageResponse("Ao vivo nos canais", lives.mapNotNull { it.item.toSearch() }, false)
+        val items = YoutubeStore.channels().mapNotNull { channel ->
+            val live = runCatching { YoutubeChannelFeed.currentLive(channel.url) }.getOrNull() ?: return@mapNotNull null
+            newLiveSearchResponse(live.title, "https://www.youtube.com/watch?v=${live.id}", TvType.Live) {
+                posterUrl = live.thumbnail
+            }
+        }
+        return newHomePageResponse("Ao vivo nos canais", items, false)
     }
 
     private fun kiosk(page: Int, request: MainPageRequest): HomePageResponse {
@@ -246,14 +249,24 @@ class YoutubeProvider : MainAPI() {
         val feed = YoutubeChannelFeed.load(url)
         val channelUrl = feed.url
         val streams = runCatching { tabItems(channelUrl, "streams", STREAM_PAGES) }.getOrDefault(emptyList())
-        val liveNow = streams.filter { it.live }
-        val pastStreams = streams.filter { !it.live }
+        val current = runCatching { YoutubeChannelFeed.currentLive(channelUrl) }.getOrNull()
+        val liveNow = if (current == null) emptyList() else listOf(current)
+        val pastStreams = streams.filter { !it.live && it.item.url?.contains(current?.id ?: "\u0000") != true }
 
         val episodes = ArrayList<Episode>()
         val seasonNames = ArrayList<com.lagradost.cloudstream3.SeasonData>()
         var season = 1
         if (liveNow.isNotEmpty()) {
-            episodes.addAll(toEpisodes(liveNow, season))
+            episodes.addAll(
+                liveNow.mapIndexed { index, video ->
+                    newEpisode("https://www.youtube.com/watch?v=${video.id}") {
+                        name = video.title
+                        this.season = season
+                        episode = index + 1
+                        posterUrl = video.thumbnail
+                    }
+                },
+            )
             seasonNames.add(com.lagradost.cloudstream3.SeasonData(season, "Ao vivo", displaySeason = null))
             season++
         }

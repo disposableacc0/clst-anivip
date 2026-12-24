@@ -27,6 +27,18 @@ object YoutubeChannelFeed {
     private val channelIdRegex = Regex("""(?:channel/|"externalId":"|"browseId":")(UC[\w-]{20,})""")
     private val entryRegex = Regex("""<entry>([\s\S]*?)</entry>""")
 
+    suspend fun currentLive(rawUrl: String): FeedVideo? {
+        val base = rawUrl.substringBefore("?").trimEnd('/').removeSuffix("/videos").removeSuffix("/streams").removeSuffix("/live")
+        val html = app.get("$base/live", headers = headers()).text
+        if (!html.contains("\"isLive\":true")) return null
+        val id = Regex("""rel="canonical" href="https://www\.youtube\.com/watch\?v=([\w-]{11})"""")
+            .find(html)?.groupValues?.get(1) ?: return null
+        val title = Regex("""<meta property="og:title" content="([^"]+)"""").find(html)?.groupValues?.get(1)
+            ?: Regex("""<title>([^<]+)</title>""").find(html)?.groupValues?.get(1)?.removeSuffix(" - YouTube")
+            ?: id
+        return FeedVideo(id, title, "", "https://i.ytimg.com/vi/$id/hqdefault.jpg")
+    }
+
     suspend fun load(rawUrl: String): ChannelFeed {
         val pageUrl = videosUrl(rawUrl)
         val html = app.get(pageUrl, headers = headers()).text
