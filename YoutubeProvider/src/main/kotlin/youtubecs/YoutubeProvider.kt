@@ -50,7 +50,6 @@ class YoutubeProvider : MainAPI() {
         "followed" to "Canais acompanhados",
         "followed_live" to "Ao vivo nos canais",
         "followed_videos" to "Vídeos dos canais",
-        "trending" to "Em alta",
         "live" to "Ao vivo",
     )
 
@@ -59,11 +58,15 @@ class YoutubeProvider : MainAPI() {
 
     override suspend fun getMainPage(page: Int, request: MainPageRequest): HomePageResponse {
         return withContext(Dispatchers.IO) {
-            when (request.data) {
-                "followed" -> followedChannels(page)
-                "followed_live" -> followedLives(page)
-                "followed_videos" -> followedVideos(page)
-                else -> kiosk(page, request)
+            try {
+                when (request.data) {
+                    "followed" -> followedChannels(page)
+                    "followed_live" -> followedLives(page)
+                    "followed_videos" -> followedVideos(page)
+                    else -> kiosk(page, request)
+                }
+            } catch (_: Exception) {
+                newHomePageResponse(request, emptyList(), false)
             }
         }
     }
@@ -135,7 +138,7 @@ class YoutubeProvider : MainAPI() {
     }
 
     private fun kiosk(page: Int, request: MainPageRequest): HomePageResponse {
-        val id = if (request.data == "trending") "Trending" else request.data
+        val id = request.data
         val extractor = ServiceList.YouTube.kioskList.getExtractorById(id, null)
         localize(extractor)
         val key = request.data

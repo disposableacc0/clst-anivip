@@ -1,4 +1,4 @@
-version = 1
+version = 2
 
 cloudstream {
     description = "YouTube: busca, canais acompanhados, vídeos e lives"
@@ -6,7 +6,7 @@ cloudstream {
     authors = listOf("anitube-vip")
     status = 1
     tvTypes = listOf("Others", "TvSeries", "Live")
-    iconUrl = "https://www.youtube.com/s2/favicons?domain=youtube.com&sz=%size%"
+    iconUrl = "https://www.gstatic.com/youtube/img/branding/favicon/favicon_192x192.png"
     isCrossPlatform = false
 }
 
