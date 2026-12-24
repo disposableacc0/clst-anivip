@@ -1,6 +1,6 @@
 {
   "name": "AniTube VIP",
-  "description": "Extensão CloudStream para o anitube.vip",
+  "description": "AniTube VIP e YouTube para o CloudStream",
   "manifestVersion": 1,
   "pluginLists": [
     "https://raw.githubusercontent.com/disposableacc0/clst-anivip/builds/plugins.json"

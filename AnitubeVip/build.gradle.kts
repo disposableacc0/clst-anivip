@@ -1,9 +1,9 @@
 // Número inteiro. O CloudStream só oferece atualização quando este valor sobe.
-version = 1
+version = 2
 
 cloudstream {
     description = "Animes, dublados, doramas, donghuas e tokusatsus do anitube.vip"
-    language = "pt"
+    language = "pt-br"
     authors = listOf("anitube-vip")
     status = 1
     tvTypes = listOf("Anime")

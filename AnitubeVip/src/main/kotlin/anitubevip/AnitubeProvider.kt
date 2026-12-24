@@ -27,7 +27,7 @@ import com.lagradost.cloudstream3.utils.newExtractorLink
 class AnitubeProvider : MainAPI() {
     override var name = "AniTube VIP"
     override var mainUrl = BASE_URL
-    override var lang = "pt"
+    override var lang = "pt-br"
     override val hasMainPage = true
     override val hasQuickSearch = true
     override val supportedTypes = setOf(TvType.Anime)
