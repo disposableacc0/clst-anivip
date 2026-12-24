@@ -142,25 +142,24 @@ class YoutubeProvider : MainAPI() {
         }
 
         val audio = info.audioStreams.orEmpty().filter { it.isUrl && !it.content.isNullOrBlank() }
+        val chosen = LinkedHashMap<Int, Pair<org.schabi.newpipe.extractor.stream.VideoStream, Boolean>>()
         for (video in info.videoStreams.orEmpty()) {
-            if (!video.isUrl || video.content.isNullOrBlank()) continue
-            callback(
-                newExtractorLink(name, "YouTube ${video.resolution}", video.content, ExtractorLinkType.VIDEO) {
-                    this.referer = "https://www.youtube.com/"
-                    this.headers = headers
-                    this.quality = video.height
-                },
-            )
-            found = true
+            if (!video.isUrl || video.content.isNullOrBlank() || video.height <= 0) continue
+            chosen.putIfAbsent(video.height, video to false)
         }
         for (video in info.videoOnlyStreams.orEmpty()) {
-            if (!video.isUrl || video.content.isNullOrBlank()) continue
+            if (!video.isUrl || video.content.isNullOrBlank() || video.height <= 0) continue
+            chosen.putIfAbsent(video.height, video to true)
+        }
+        for ((height, choice) in chosen.entries.sortedByDescending { it.key }) {
+            val video = choice.first
+            val needsAudio = choice.second
             callback(
-                newExtractorLink(name, "YouTube ${video.resolution}", video.content, ExtractorLinkType.VIDEO) {
+                newExtractorLink(name, "YouTube ${height}p", video.content, ExtractorLinkType.VIDEO) {
                     this.referer = "https://www.youtube.com/"
                     this.headers = headers
-                    this.quality = video.height
-                    this.audioTracks = audio.map { newAudioFile(it.content) }
+                    this.quality = height
+                    if (needsAudio) this.audioTracks = audio.map { newAudioFile(it.content) }
                 },
             )
             found = true
