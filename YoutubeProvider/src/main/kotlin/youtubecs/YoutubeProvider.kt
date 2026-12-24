@@ -263,7 +263,9 @@ class YoutubeProvider : MainAPI() {
                 this.season = season
                 episode = index + 1
                 posterUrl = dated.item.thumbnails.maxByOrNull { it.height }?.url
-                dated.uploadedAt?.let { addDate(it) }
+                dated.uploadedAt?.let {
+                    addDate(kotlin.time.Instant.fromEpochMilliseconds(it.toEpochMilli()))
+                }
             }
         }
     }
