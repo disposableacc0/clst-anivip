@@ -16,13 +16,17 @@ import com.lagradost.cloudstream3.newEpisode
 import com.lagradost.cloudstream3.newHomePageResponse
 import com.lagradost.cloudstream3.newLiveSearchResponse
 import com.lagradost.cloudstream3.newLiveStreamLoadResponse
+import com.lagradost.cloudstream3.newAudioFile
 import com.lagradost.cloudstream3.newMovieLoadResponse
 import com.lagradost.cloudstream3.newMovieSearchResponse
 import com.lagradost.cloudstream3.newSearchResponseList
+import com.lagradost.cloudstream3.newSubtitleFile
 import com.lagradost.cloudstream3.newTvSeriesLoadResponse
 import com.lagradost.cloudstream3.newTvSeriesSearchResponse
 import com.lagradost.cloudstream3.utils.ExtractorLink
+import com.lagradost.cloudstream3.utils.ExtractorLinkType
 import com.lagradost.cloudstream3.utils.loadExtractor
+import com.lagradost.cloudstream3.utils.newExtractorLink
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.schabi.newpipe.extractor.InfoItem
@@ -108,7 +112,67 @@ class YoutubeProvider : MainAPI() {
         callback: (ExtractorLink) -> Unit,
     ): Boolean {
         val watch = if (data.startsWith("http")) data else "https://www.youtube.com/watch?v=$data"
+        val extracted = withContext(Dispatchers.IO) {
+            runCatching { extractLinks(watch, subtitleCallback, callback) }.getOrDefault(false)
+        }
+        if (extracted) return true
         return loadExtractor(watch, subtitleCallback, callback)
+    }
+
+    private suspend fun extractLinks(
+        watch: String,
+        subtitleCallback: (SubtitleFile) -> Unit,
+        callback: (ExtractorLink) -> Unit,
+    ): Boolean {
+        val info = StreamInfo.getInfo(watch)
+        val headers = mapOf(
+            "User-Agent" to "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+            "Referer" to "https://www.youtube.com/",
+        )
+        var found = false
+        val hls = info.hlsUrl
+        if (!hls.isNullOrBlank()) {
+            callback(
+                newExtractorLink(name, "YouTube", hls, ExtractorLinkType.M3U8) {
+                    this.referer = "https://www.youtube.com/"
+                    this.headers = headers
+                },
+            )
+            found = true
+        }
+
+        val audio = info.audioStreams.orEmpty().filter { it.isUrl && !it.content.isNullOrBlank() }
+        for (video in info.videoStreams.orEmpty()) {
+            if (!video.isUrl || video.content.isNullOrBlank()) continue
+            callback(
+                newExtractorLink(name, "YouTube ${video.resolution}", video.content, ExtractorLinkType.VIDEO) {
+                    this.referer = "https://www.youtube.com/"
+                    this.headers = headers
+                    this.quality = video.height
+                },
+            )
+            found = true
+        }
+        for (video in info.videoOnlyStreams.orEmpty()) {
+            if (!video.isUrl || video.content.isNullOrBlank()) continue
+            callback(
+                newExtractorLink(name, "YouTube ${video.resolution}", video.content, ExtractorLinkType.VIDEO) {
+                    this.referer = "https://www.youtube.com/"
+                    this.headers = headers
+                    this.quality = video.height
+                    this.audioTracks = audio.map { newAudioFile(it.content) }
+                },
+            )
+            found = true
+        }
+
+        for (subtitle in info.subtitles.orEmpty()) {
+            val subUrl = subtitle.content ?: continue
+            subtitleCallback(
+                newSubtitleFile(subtitle.displayLanguageName ?: subtitle.languageTag ?: "Legenda", subUrl),
+            )
+        }
+        return found
     }
 
     private fun followedChannels(page: Int): HomePageResponse {
@@ -121,12 +185,17 @@ class YoutubeProvider : MainAPI() {
         return newHomePageResponse("Canais acompanhados", items, false)
     }
 
-    private fun followedVideos(page: Int): HomePageResponse {
+    private suspend fun followedVideos(page: Int): HomePageResponse {
         if (page > 1) return newHomePageResponse("Vídeos dos canais", emptyList(), false)
         val videos = YoutubeStore.channels().flatMap { channel ->
-            runCatching { tabItems(channel.url, "videos", 1) }.getOrDefault(emptyList())
-        }.sortedByDescending { it.uploadedAt ?: Instant.EPOCH }
-        return newHomePageResponse("Vídeos dos canais", videos.mapNotNull { it.item.toSearch() }, false)
+            runCatching { YoutubeChannelFeed.load(channel.url).videos }.getOrDefault(emptyList())
+        }.sortedByDescending { it.published }
+        val items = videos.map { video ->
+            newMovieSearchResponse(video.title, "https://www.youtube.com/watch?v=${video.id}", TvType.Others) {
+                posterUrl = video.thumbnail
+            }
+        }
+        return newHomePageResponse("Vídeos dos canais", items, false)
     }
 
     private fun followedLives(page: Int): HomePageResponse {
@@ -175,12 +244,9 @@ class YoutubeProvider : MainAPI() {
     }
 
     private suspend fun loadChannel(url: String): LoadResponse {
-        val extractor = ServiceList.YouTube.getChannelExtractor(url)
-        localize(extractor)
-        extractor.fetchPage()
-        val channelUrl = extractor.url ?: url
-        val videos = tabItems(channelUrl, "videos", VIDEO_PAGES)
-        val streams = tabItems(channelUrl, "streams", STREAM_PAGES)
+        val feed = YoutubeChannelFeed.load(url)
+        val channelUrl = feed.url
+        val streams = runCatching { tabItems(channelUrl, "streams", STREAM_PAGES) }.getOrDefault(emptyList())
         val liveNow = streams.filter { it.live }
         val pastStreams = streams.filter { !it.live }
 
@@ -192,7 +258,17 @@ class YoutubeProvider : MainAPI() {
             seasonNames.add(com.lagradost.cloudstream3.SeasonData(season, "Ao vivo", displaySeason = null))
             season++
         }
-        episodes.addAll(toEpisodes(videos, season))
+        episodes.addAll(
+            feed.videos.mapIndexed { index, video ->
+                newEpisode("https://www.youtube.com/watch?v=${video.id}") {
+                    name = video.title
+                    this.season = season
+                    episode = index + 1
+                    posterUrl = video.thumbnail
+                    if (video.published.isNotBlank()) addDate(video.published)
+                }
+            },
+        )
         seasonNames.add(com.lagradost.cloudstream3.SeasonData(season, "Vídeos", displaySeason = null))
         season++
         if (pastStreams.isNotEmpty()) {
@@ -200,10 +276,9 @@ class YoutubeProvider : MainAPI() {
             seasonNames.add(com.lagradost.cloudstream3.SeasonData(season, "Transmissões", displaySeason = null))
         }
 
-        return newTvSeriesLoadResponse(extractor.name ?: "Canal", channelUrl, TvType.TvSeries, episodes) {
-            posterUrl = extractor.avatars.maxByOrNull { it.height }?.url
-            backgroundPosterUrl = extractor.banners.maxByOrNull { it.height }?.url
-            plot = extractor.description
+        return newTvSeriesLoadResponse(feed.name, channelUrl, TvType.TvSeries, episodes) {
+            posterUrl = feed.poster
+            backgroundPosterUrl = feed.poster
             addSeasonNames(seasonNames)
         }
     }

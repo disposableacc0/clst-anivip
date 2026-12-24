@@ -11,8 +11,6 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
-import org.schabi.newpipe.extractor.ServiceList
-import org.schabi.newpipe.extractor.channel.ChannelExtractor
 
 object YoutubeSettings {
     private val main = Handler(Looper.getMainLooper())
@@ -101,11 +99,8 @@ object YoutubeSettings {
 
     private fun resolveChannel(raw: String): FollowedChannel {
         val url = normalize(raw)
-        val extractor: ChannelExtractor = ServiceList.YouTube.getChannelExtractor(url)
-        extractor.fetchPage()
-        val name = extractor.name?.ifBlank { raw } ?: raw
-        val canonical = extractor.url?.ifBlank { url } ?: url
-        return FollowedChannel(name, canonical)
+        val feed = kotlinx.coroutines.runBlocking { YoutubeChannelFeed.load(url) }
+        return FollowedChannel(feed.name, feed.url)
     }
 
     fun normalize(raw: String): String {
